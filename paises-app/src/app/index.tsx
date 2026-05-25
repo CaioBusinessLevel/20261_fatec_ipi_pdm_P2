@@ -1,10 +1,14 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View, TextInput, Button, ScrollView, Alert } from 'react-native';
+import { StyleSheet, Text, View, TextInput, Button, Image, ScrollView, Alert } from 'react-native';
 
 export default function App() {
   // Estados para a Busca por Nome 
   const [nomeBusca, setNomeBusca] = useState('');
   const [paisPorNome, setPaisPorNome] = useState<any>(null);
+
+  // Estados para a Busca por Capital 
+  const [capitalBusca, setCapitalBusca] = useState('');
+  const [paisPorCapital, setPaisPorCapital] = useState<any>(null);
 
   // FUNÇÃO DE BUSCA POR NOME 
   const buscarPorNome = async () => {
@@ -24,6 +28,30 @@ export default function App() {
         setPaisPorNome(data[0]);
       } else {
         setPaisPorNome(null);
+      }
+    } catch (error) {
+      Alert.alert('Erro', 'Não foi possível conectar à API.');
+    }
+  };
+
+  // FUNÇÃO DE BUSCA POR CAPITAL
+  const buscarPorCapital = async () => {
+    if (!capitalBusca.trim()) {
+      Alert.alert('Erro', 'Por favor, digite o nome de uma capital.');
+      return;
+    }
+    try {
+      const response = await fetch(`https://restcountries.com/v3.1/capital/${capitalBusca}`);
+      if (!response.ok) {
+        Alert.alert('Erro', 'País com esta capital não encontrado.');
+        setPaisPorCapital(null);
+        return;
+      }
+      const data = await response.json();
+      if (data && data.length > 0) {
+        setPaisPorCapital(data[0]);
+      } else {
+        setPaisPorCapital(null);
       }
     } catch (error) {
       Alert.alert('Erro', 'Não foi possível conectar à API.');
@@ -71,6 +99,40 @@ export default function App() {
             <Text style={styles.link}>
               {paisPorNome.maps && paisPorNome.maps.openStreetMaps ? paisPorNome.maps.openStreetMaps : ''}
             </Text>
+          </View>
+        ) : null}
+      </View>
+
+      {/* --- BUSCA POR CAPITAL --- */}
+      <View style={styles.secao}>
+        <Text style={styles.tituloSecao}>Busca por Capital</Text>
+        <TextInput
+          style={styles.input}
+          placeholder="Ex: Washington, Paris..."
+          value={capitalBusca}
+          onChangeText={setCapitalBusca}
+        />
+        <Button title="Buscar por Capital" onPress={buscarPorCapital} color="#4CAF50" />
+
+        {/* Renderização Condicional Segura com operador ternário */}
+        {paisPorCapital !== null && paisPorCapital !== undefined ? (
+          <View style={styles.resultado}>
+            <Text style={styles.texto}>
+              <Text style={styles.label}>Nome Oficial: </Text>
+              {paisPorCapital.name && paisPorCapital.name.official ? paisPorCapital.name.official : ''}
+            </Text>
+            
+            <Text style={styles.texto}>
+              <Text style={styles.label}>Bandeira: </Text>
+            </Text>
+            
+            {paisPorCapital.flags && paisPorCapital.flags.png ? (
+              <Image 
+                source={{ uri: paisPorCapital.flags.png }} 
+                style={styles.bandeira} 
+                resizeMode="contain"
+              />
+            ) : null}
           </View>
         ) : null}
       </View>
@@ -134,5 +196,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#0066cc',
     fontStyle: 'italic',
+  },
+  bandeira: {
+    width: 150,
+    height: 100,
+    marginTop: 10,
+    alignSelf: 'center',
   },
 });
